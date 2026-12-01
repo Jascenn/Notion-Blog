@@ -15,9 +15,10 @@ import { logger } from '@/lib/logger';
 interface BlogPostViewProps {
   params: Promise<{ slug: string }>;
   routePrefix?: string;
+  includeDrafts?: boolean;
 }
 
-export default async function BlogPostView({ params, routePrefix = '' }: BlogPostViewProps) {
+export default async function BlogPostView({ params, routePrefix = '', includeDrafts = false }: BlogPostViewProps) {
   const { slug } = await params;
   let post: Awaited<ReturnType<typeof getPostBySlug>> = null;
   let allPosts: Awaited<ReturnType<typeof getPostsOnly>> = [];
@@ -25,8 +26,8 @@ export default async function BlogPostView({ params, routePrefix = '' }: BlogPos
 
   try {
     const [loadedPost, loadedPosts, commentsConfig] = await Promise.all([
-      getPostBySlug(slug),
-      getPostsOnly(),
+      getPostBySlug(slug, 'zh', includeDrafts),
+      getPostsOnly('zh', includeDrafts),
       getConfig('comments-enabled'),
     ]);
     post = loadedPost;
@@ -37,6 +38,18 @@ export default async function BlogPostView({ params, routePrefix = '' }: BlogPos
   }
 
   if (!post) notFound();
+
+  // 系列导航由数据算出来：同系列、按日期排序，只链已经放出的那几篇
+  const seriesName = allPosts.find((item) => item.slug === post.slug)?.series || null;
+  const seriesPosts = seriesName
+    ? allPosts
+        .filter((item) => item.series === seriesName)
+        .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt))
+    : [];
+  const seriesIndex = seriesPosts.findIndex((item) => item.slug === post.slug);
+  const prevPost = seriesIndex > 0 ? seriesPosts[seriesIndex - 1] : null;
+  const nextPost =
+    seriesIndex >= 0 && seriesIndex < seriesPosts.length - 1 ? seriesPosts[seriesIndex + 1] : null;
 
   const formatDate = (dateString: string) => new Date(dateString).toLocaleDateString('zh-CN', {
     year: 'numeric',
@@ -91,6 +104,27 @@ export default async function BlogPostView({ params, routePrefix = '' }: BlogPos
         <div id="article-content" className="mb-12">
           <MarkdownContent content={post.content} />
         </div>
+
+        {(prevPost || nextPost) && (
+          <nav className="border-t border-gray-200 dark:border-gray-700 pt-6 mt-10 flex flex-col gap-2 text-sm">
+            {prevPost && (
+              <Link
+                href={`${routePrefix}/${prevPost.slug}`}
+                className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+              >
+                上一篇：{prevPost.title}
+              </Link>
+            )}
+            {nextPost && (
+              <Link
+                href={`${routePrefix}/${nextPost.slug}`}
+                className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+              >
+                下一篇：{nextPost.title}
+              </Link>
+            )}
+          </nav>
+        )}
 
         <footer className="border-t border-gray-200 dark:border-gray-700 pt-6 mt-8">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

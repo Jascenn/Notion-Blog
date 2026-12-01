@@ -24,6 +24,7 @@ export interface NotionPost {
   cover?: string | null;
   pinned?: boolean;
   homepageSlot?: 'cover' | 'second' | 'third' | null;
+  series?: string | null;
   type?: PostKind;
   language?: NotionLocale;
 }
@@ -84,6 +85,7 @@ interface NotionProperties {
   Type?: { select?: NotionSelect };
   Pinned?: NotionCheckbox;
   Language?: { select?: NotionSelect };
+  Series?: { rich_text: NotionRichText[] };
 }
 
 interface NotionPage {
@@ -389,6 +391,27 @@ function publishedFilter() {
   };
 }
 
+// 定时发布：日期只填到天，按北京时间当天 19:00 放出
+const RELEASE_HOUR = 19;
+const RELEASE_OFFSET = '+08:00';
+
+function releaseTime(publishedAt?: string | null): number {
+  if (!publishedAt) return 0;
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(publishedAt);
+  const value = dateOnly ? `${publishedAt}T${RELEASE_HOUR}:00:00${RELEASE_OFFSET}` : publishedAt;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? 0 : time;
+}
+
+export function isReleased(post: { publishedAt?: string | null }, now: number = Date.now()): boolean {
+  return releaseTime(post.publishedAt) <= now;
+}
+
+function parseSeries(page: NotionPage): string | null {
+  const raw = getPlainText(page.properties.Series?.rich_text || []).trim();
+  return raw || null;
+}
+
 function parseLanguage(page: NotionPage): NotionLocale {
   return page.properties.Language?.select?.name === languageName.en ? 'en' : 'zh';
 }
@@ -554,9 +577,22 @@ export async function getPosts(locale: NotionLocale = 'zh', includeUnpublished =
     );
 
 
-    if (locale !== 'en') return posts;
+    const seriesByPageId = new Map(
+      (data.results as NotionPage[]).map((page) => [page.id, parseSeries(page)] as const)
+    );
+    const postsWithSeries = posts.map((post) => ({
+      ...post,
+      series: seriesByPageId.get(post.id) ?? null,
+    }));
+
+    // 日期没到的文章不进任何列表；预览路由（includeUnpublished）不受影响
+    const visiblePosts = includeUnpublished
+      ? postsWithSeries
+      : postsWithSeries.filter((post) => isReleased(post));
+
+    if (locale !== 'en') return visiblePosts;
     const chineseSlots = await getChineseHomepageSlots();
-    return posts.map((post) => ({
+    return visiblePosts.map((post) => ({
       ...post,
       homepageSlot: chineseSlots.get(post.slug) || null,
     }));

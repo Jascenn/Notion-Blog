@@ -638,6 +638,15 @@ export async function getPostBySlug(slug: string, locale: NotionLocale = 'zh', i
       return null;
     }
 
+    // 定时发布：日期没到的文章，详情页也按不存在处理
+    if (!includeUnpublished) {
+      const publishedAt =
+        page.properties['Published Date']?.date?.start || page.last_edited_time;
+      if (!isReleased({ publishedAt })) {
+        return null;
+      }
+    }
+
     // 获取页面内容
     try {
       const content = await getPageMarkdown(page.id);

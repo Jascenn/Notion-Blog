@@ -67,7 +67,9 @@ export default function RelatedPosts({ currentPost, allPosts, maxPosts = 3, href
     return date.toLocaleDateString(locale === 'en' ? 'en-US' : 'zh-CN', {
       year: 'numeric',
       month: '2-digit',
-      day: '2-digit'
+      day: '2-digit',
+      // 固定北京时间，避免部署到 UTC 服务器后日期少一天
+      timeZone: 'Asia/Shanghai'
     });
   };
 

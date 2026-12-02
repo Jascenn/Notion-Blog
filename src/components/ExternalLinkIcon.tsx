@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from 'react';
 
+// 本站域名：预览环境（localhost / 127.0.0.1）下也要把站内绝对链接当成内链，
+// 否则本地会多出一个 ↗，和线上展示不一致。
+const SITE_HOSTS = new Set(['lingyi.me', 'www.lingyi.me']);
+
 // tw93 风格的外链检测和图标显示
 export default function ExternalLinkIcon() {
   const [mounted, setMounted] = useState(false);
@@ -17,9 +21,10 @@ export default function ExternalLinkIcon() {
         const anchor = link as HTMLAnchorElement;
         const currentDomain = window.location.hostname;
         const linkDomain = new URL(anchor.href).hostname;
+        const isInternal = linkDomain === currentDomain || SITE_HOSTS.has(linkDomain);
 
         // 检查是否为外链
-        if (linkDomain !== currentDomain) {
+        if (!isInternal) {
           // 添加新窗口打开属性
           anchor.target = '_blank';
           anchor.rel = 'noopener noreferrer';

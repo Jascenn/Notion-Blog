@@ -55,6 +55,8 @@ export default async function BlogPostView({ params, routePrefix = '', includeDr
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    // 固定北京时间，避免部署到 UTC 服务器后日期少一天
+    timeZone: 'Asia/Shanghai',
   });
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lingyi.me';
   const postUrl = `${siteUrl}/${slug}`;

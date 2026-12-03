@@ -195,7 +195,31 @@ git push -u origin main
    - `NOTION_SUBSCRIBERS_DATABASE_ID`（邮件订阅名单库，见上文环境配置）
    - `RESEND_API_KEY`、`RESEND_WEBHOOK_SECRET`（邮件订阅，见上文环境配置）
    - `CRON_SECRET`（Vercel Cron 认证）
+   - `PREVIEW_SECRET`（`/preview/*` 与 `/api/preview/*` 的校对访问密钥；不配置时生产环境返回 503）
 5. 点击 "Deploy"
+
+在工作台的「写作 → 博客文章」打开三源校对。服务端用 Bearer 密钥申请单篇两小时凭据。
+校对页禁止搜索索引，且不进入 sitemap。
+「博客中文 / 博客英文」两栏直接嵌真实渲染路由（`/preview/original` 与 `/preview/optimized/en`），
+与线上样式一致；「Notion 仿真预览」直接读取原生内容块和页面属性，
+保留空段落、嵌套、富文本颜色与属性表，不经过 Markdown 转换。
+它是只读仿真，不是 Notion 官方编辑器。Markdown 仍可单独查看。
+Notion 页面发布到 web 后 API 会返回 `public_url`，页面顶部出现「Notion 真身」；
+Notion 不允许被 iframe 嵌入（`X-Frame-Options: SAMEORIGIN`），真身只能在新窗口对照。
+
+页面内置双向同步滚动：滚动任意一栏，另一栏按阅读进度跟随。
+同步范围只含正文，排除 Notion 属性和博客的评论、相关文章。
+属性表默认折叠，点击「页面属性」可展开。
+「正文对齐」将两栏定位到正文起点；「调整对齐」暂停联动，
+分别滚到需要比较的位置后，点「从当前位置同步」保存本次起点。
+「重置对齐」恢复默认正文进度。切换文章或比较组合后不沿用旧起点。
+单屏时暂停联动。窄屏可手动切换双栏，在同一页同步滚动。
+
+工作台通过受保护的 `/api/preview/embed/<slug>` 获取内嵌会话。
+凭据只授权当前文章的校对、渲染和轮询，两小时有效。
+允许父源固定为本机工作台 `localhost:8787` 或 `127.0.0.1:8787`。
+内嵌不依赖第三方 Cookie；博客导航和页脚隐藏，主题跟随工作台。
+凭据到期后，工作台自动重新加载。工作台不接收或缓存正文。
 
 ### 3. 域名配置
 

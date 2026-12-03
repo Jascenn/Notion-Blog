@@ -9,6 +9,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function OriginalArticlePage({ params }: { params: Promise<{ slug: string }> }) {
-  return <BlogPostView params={params} routePrefix="/preview/original" />;
+export default async function OriginalArticlePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ drafts?: string }>;
+}) {
+  const { drafts } = await searchParams;
+  return (
+    <BlogPostView
+      params={params}
+      routePrefix="/preview/original"
+      includeDrafts={drafts === '1'}
+      noCache
+    />
+  );
 }

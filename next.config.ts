@@ -1,7 +1,24 @@
+/*
+ * [INPUT]: 依赖站点 CSP 常量与 Next.js 配置能力。
+ * [OUTPUT]: 提供构建、图片、缓存和非预览页嵌入保护配置。
+ * [POS]: 预览页的精确嵌入策略由 middleware 验证凭据后输出。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/*
+ * [INPUT]: 依赖 Next.js、Sentry 与统一 SITE_CSP。
+ * [OUTPUT]: 声明资源、安全头与构建配置。
+ * [POS]: 普通页面保持同源框架保护；预览门禁单独决定嵌入源。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import { SITE_CSP } from './src/lib/preview-embed';
+
+const isDevelopment = process.env.NODE_ENV === 'development';
 
 const nextConfig: NextConfig = {
+  // 给开发资源单独的网址，使浏览器跳过先前标为永久缓存的脚本。
+  ...(isDevelopment ? { deploymentId: 'local-dev' } : {}),
   // 临时禁用检查以便快速部署，稍后修复代码质量问题
   eslint: {
     // 暂时忽略构建时的 ESLint 检查
@@ -80,7 +97,7 @@ const nextConfig: NextConfig = {
     } : false,
   },
 
-  // HTTP 缓存头配置（针对 Cloudflare CDN 优化）
+  // 开发资源随源码更新。生产构建保留长期缓存。
   async headers() {
     return [
       // 安全头配置
@@ -100,10 +117,6 @@ const nextConfig: NextConfig = {
             value: '1; mode=block'
           },
           {
-            key: 'X-Frame-Options',
-            value: 'SAMEORIGIN'
-          },
-          {
             key: 'X-Content-Type-Options',
             value: 'nosniff'
           },
@@ -113,9 +126,13 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' blob: data: https: *.notion.so *.amazonaws.com; font-src 'self' data: https:; connect-src 'self' https:; frame-src 'self' https:;"
+            value: SITE_CSP
           }
         ]
+      },
+      {
+        source: '/((?!preview/).*)',
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
       },
       // Next.js 静态资源（_next/static）
       {
@@ -123,7 +140,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: isDevelopment ? 'no-store' : 'public, max-age=31536000, immutable',
           },
         ],
       },

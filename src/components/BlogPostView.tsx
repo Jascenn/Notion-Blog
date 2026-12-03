@@ -16,9 +16,10 @@ interface BlogPostViewProps {
   params: Promise<{ slug: string }>;
   routePrefix?: string;
   includeDrafts?: boolean;
+  noCache?: boolean;
 }
 
-export default async function BlogPostView({ params, routePrefix = '', includeDrafts = false }: BlogPostViewProps) {
+export default async function BlogPostView({ params, routePrefix = '', includeDrafts = false, noCache = false }: BlogPostViewProps) {
   const { slug } = await params;
   let post: Awaited<ReturnType<typeof getPostBySlug>> = null;
   let allPosts: Awaited<ReturnType<typeof getPostsOnly>> = [];
@@ -26,7 +27,7 @@ export default async function BlogPostView({ params, routePrefix = '', includeDr
 
   try {
     const [loadedPost, loadedPosts, commentsConfig] = await Promise.all([
-      getPostBySlug(slug, 'zh', includeDrafts),
+      getPostBySlug(slug, 'zh', includeDrafts, { noCache }),
       getPostsOnly('zh', includeDrafts),
       getConfig('comments-enabled'),
     ]);

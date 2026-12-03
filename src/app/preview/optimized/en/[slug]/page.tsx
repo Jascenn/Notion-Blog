@@ -9,7 +9,7 @@ export const revalidate = 0;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getPostBySlug(slug, 'en', true);
+  const post = await getPostBySlug(slug, 'en', true, { noCache: true });
   const localizedPost = post ? localizeOptimizedPost(post, 'en') : null;
 
   return {
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function OptimizedEnglishArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const [post, allPosts] = await Promise.all([
-    getPostBySlug(slug, 'en', true),
+    getPostBySlug(slug, 'en', true, { noCache: true }),
     getPostsOnly('en', true),
   ]);
   if (!post) notFound();

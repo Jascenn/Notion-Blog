@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0] - 2026-12-03
+
+- 新增工作台三源校对页面，支持 Notion 原生块只读预览、博客中文与英文真实渲染。缺少译文时显示空态。
+- 双栏可同步滚动，支持跳到正文和手动调整两栏起点。Notion 属性可折叠，窄屏可切换来源。
+- 每 8 秒检查文章编辑时间，正文变化后重新读取。页面在后台时暂停检查。
+- 工作台服务端使用 Bearer 密钥签发单篇两小时凭据。校对页和接口禁止缓存与索引，嵌入仅允许指定工作台来源。
+- 本地开发脚本与样式使用独立资源网址并禁用缓存，避免重新载入后仍显示旧工具栏。
+
 ## [2.4.2] - 2026-12-02
 
 ### Fixed

@@ -42,5 +42,7 @@ Disallow: /
 User-agent: *
 Allow: /
 Disallow: /api/views/
+# 校对预览需要密钥，且固定 noindex；这里再做一层抓取拦截
+Disallow: /preview/
 
 Sitemap: https://lingyi.me/sitemap.xml

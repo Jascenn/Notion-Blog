@@ -1,19 +1,17 @@
+/**
+ * [INPUT]: 读取 Notion 文章、语言和公共标签映射。
+ * [OUTPUT]: 提供本地化文章、预览路由及旧文章译稿。
+ * [POS]: 中英文页面共用此层生成展示数据。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import type { NotionPost, NotionTag } from './notion';
+import { tagLabel } from './blog-tags';
 
 export type OptimizedLocale = 'zh' | 'en';
 
 export const optimizedRoots: Record<OptimizedLocale, string> = {
   zh: '/preview/optimized',
   en: '/preview/optimized/en',
-};
-
-const tagNames: Record<string, string> = {
-  '📝 随笔': '📝 Notes',
-  '🛠️ 技术': '🛠️ Tech',
-  '🔗 分享': '🔗 Sharing',
-  '❗ 重要': '❗ Featured',
-  '👤 个人': '👤 Personal',
-  '🚀 开始': '🚀 Start',
 };
 
 const publishedAtCorrections: Record<string, string> = {
@@ -298,7 +296,7 @@ Thank you for reading. If this is the kind of material you enjoy, I hope you wil
 };
 
 function translateTag(tag: NotionTag): NotionTag {
-  return { ...tag, name: tagNames[tag.name] || tag.name };
+  return { ...tag, name: tagLabel(tag.name, 'en') };
 }
 
 export function localizeOptimizedPost(post: NotionPost, locale: OptimizedLocale): NotionPost {

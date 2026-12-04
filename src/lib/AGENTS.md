@@ -11,6 +11,7 @@
 - `image-optimizer.ts`：图片尺寸与缓存参数优化。
 - `about-format.ts`：关于页分节与项目条目解析。
 - `about-format.test.ts`：关于页结构解析回归。
+- `blog-tags.ts`：标签键与中英文名称映射；统一生成文章标签网址并解析旧链接。
 - `optimized-i18n.ts`：优化版中英文路由与文章本地化。
 - `post-type.ts`：文章类型白名单与保留 slug 判定。
 - `post-type.test.ts`：非文章记录隔离回归。

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.1] - 2026-12-04
+
+- 中英文搜索共用标签标识。切换语言、刷新或分享网址时保留筛选，已有标签链接仍可打开。
+- 中英文文章正文的外链保留下划线，句末不再出现外链箭头。
+- 手机页脚新增 RSS 订阅入口。
+
 ## [2.5.0] - 2026-12-03
 
 - 新增工作台三源校对页面，支持 Notion 原生块只读预览、博客中文与英文真实渲染。缺少译文时显示空态。

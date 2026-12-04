@@ -1,8 +1,15 @@
+/**
+ * [INPUT]: 接收本地化文章，从网址读取搜索词与标签。
+ * [OUTPUT]: 展示可切换语言、可分享的文章筛选结果。
+ * [POS]: 公开搜索页与优化版预览共用此组件。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { selectedTagKeys, tagKey } from '@/lib/blog-tags';
 import type { NotionPost } from '@/lib/notion';
 import type { OptimizedLocale } from '@/lib/optimized-i18n';
 import { optimizedRoots } from '@/lib/optimized-i18n';
@@ -22,14 +29,12 @@ export default function OptimizedSearchClient({ posts, locale = 'zh', routeRoot 
   const root = routeRoot ?? optimizedRoots[locale];
   const searchParams = useSearchParams();
   const queryParam = searchParams.get('q') || '';
-  const tagsParam = searchParams.get('tags') || '';
-  const [query, setQuery] = useState('');
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [query, setQuery] = useState(queryParam);
+  const selectedTags = useMemo(() => selectedTagKeys(searchParams), [searchParams]);
 
   useEffect(() => {
     setQuery(queryParam);
-    setSelectedTags(tagsParam.split(',').map((tag) => tag.trim()).filter(Boolean));
-  }, [queryParam, tagsParam]);
+  }, [queryParam]);
 
   const allTags = useMemo(
     () => Array.from(new Set(posts.flatMap((post) => post.tags.map((tag) => tag.name)))).sort(),
@@ -45,21 +50,27 @@ export default function OptimizedSearchClient({ posts, locale = 'zh', routeRoot 
         || post.content.toLowerCase().includes(needle)
         || post.tags.some((tag) => tag.name.toLowerCase().includes(needle));
       const matchesTags = selectedTags.length === 0
-        || selectedTags.some((selected) => post.tags.some((tag) => tag.name === selected));
+        || post.tags.some((tag) => selectedTags.includes(tagKey(tag.name)));
       return matchesQuery && matchesTags;
     });
   }, [posts, query, selectedTags]);
 
-  const toggleTag = (tag: string) => {
-    setSelectedTags((current) => current.includes(tag)
-      ? current.filter((item) => item !== tag)
-      : [...current, tag]);
-  };
+  function updateFilters(nextQuery: string, keys: string[]) {
+    const url = new URL(window.location.href);
+    if (nextQuery) url.searchParams.set('q', nextQuery);
+    else url.searchParams.delete('q');
+    url.searchParams.delete('tags');
+    url.searchParams.delete('tag');
+    for (const key of keys) url.searchParams.append('tag', key);
+    setQuery(nextQuery);
+    window.history.replaceState(null, '', url);
+  }
 
-  const clear = () => {
-    setQuery('');
-    setSelectedTags([]);
-  };
+  function toggleTag(key: string) {
+    const current = selectedTagKeys(new URLSearchParams(window.location.search));
+    const keys = current.includes(key) ? current.filter((item) => item !== key) : [...current, key];
+    updateFilters(query, keys);
+  }
 
   return (
     <div className={styles.siteRoot}>
@@ -78,7 +89,7 @@ export default function OptimizedSearchClient({ posts, locale = 'zh', routeRoot 
               className={styles.searchInput}
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => updateFilters(event.target.value, selectedTags)}
               placeholder={en ? 'Search articles, topics, or tags' : '搜索文章、主题或标签'}
               aria-label={en ? 'Search articles' : '搜索文章'}
             />
@@ -86,23 +97,28 @@ export default function OptimizedSearchClient({ posts, locale = 'zh', routeRoot 
           </div>
 
           <div className={styles.tagFilters}>
-            {allTags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => toggleTag(tag)}
-                className={`${styles.tagButton} ${selectedTags.includes(tag) ? styles.tagActive : ''}`}
-              >
-                {tag}
-              </button>
-            ))}
+            {allTags.map((tag) => {
+              const key = tagKey(tag);
+              const active = selectedTags.includes(key);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleTag(key)}
+                  className={`${styles.tagButton} ${active ? styles.tagActive : ''}`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
           </div>
         </section>
 
         <div className={styles.resultBar}>
           <span>{results.length} / {posts.length} {en ? 'articles' : '篇文章'}</span>
           {(query || selectedTags.length > 0) && (
-            <button type="button" onClick={clear} className={styles.clearButton}>{en ? 'Clear filters' : '清除筛选'}</button>
+            <button type="button" onClick={() => updateFilters('', [])} className={styles.clearButton}>{en ? 'Clear filters' : '清除筛选'}</button>
           )}
         </div>
 

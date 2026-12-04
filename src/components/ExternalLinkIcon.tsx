@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 读取页面上的链接、本站域名和文章正文容器。
+ * [OUTPUT]: 设置外链打开方式，仅在正文外追加外链图标。
+ * [POS]: 根布局挂载此组件，中英文文章共用此规则。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -29,8 +35,8 @@ export default function ExternalLinkIcon() {
           anchor.target = '_blank';
           anchor.rel = 'noopener noreferrer';
 
-          // 添加外链图标（如果还没有的话）
-          if (!anchor.querySelector('.external-link-icon')) {
+          // 正文只显示链接文字，避免箭头与句末标点一起换行。
+          if (!anchor.closest('#article-content') && !anchor.querySelector('.external-link-icon')) {
             const icon = document.createElement('span');
             icon.className = 'external-link-icon inline-block ml-1 opacity-60';
             icon.innerHTML = '↗';

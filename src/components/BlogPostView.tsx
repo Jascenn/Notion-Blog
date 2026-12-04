@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 读取中文文章、系列顺序和评论配置。
+ * [OUTPUT]: 渲染正文、标签入口和相邻文章。
+ * [POS]: 中文公开文章与原版预览共用此视图。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import MarkdownContent from '@/components/MarkdownContent';
@@ -10,6 +16,7 @@ import ExportPDFAdvanced from '@/components/ExportPDFAdvanced';
 import GiscusComments from '@/components/GiscusComments';
 import { getConfig, getPostBySlug, getPostsOnly } from '@/lib/notion';
 import { isCommentsEnabled } from '@/lib/giscus';
+import { tagSearchHref } from '@/lib/blog-tags';
 import { logger } from '@/lib/logger';
 
 interface BlogPostViewProps {
@@ -92,7 +99,7 @@ export default async function BlogPostView({ params, routePrefix = '', includeDr
                   {post.tags.map((tag) => (
                     <Link
                       key={tag.name}
-                      href={`${routePrefix}/search?tags=${encodeURIComponent(tag.name)}`}
+                      href={tagSearchHref(routePrefix, tag.name)}
                       className={`px-2 py-1 rounded text-xs transition-colors notion-tag-${tag.color}`}
                     >
                       {tag.name}

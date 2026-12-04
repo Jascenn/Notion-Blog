@@ -1,6 +1,13 @@
+/**
+ * [INPUT]: 接收原版预览文章，解析搜索词和标签网址。
+ * [OUTPUT]: 展示中文搜索结果与标签筛选。
+ * [POS]: 原版预览沿用原有布局，兼容公共文章链接。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { selectedTagKeys, tagLabel } from '@/lib/blog-tags';
 import { useSearchParams } from 'next/navigation';
 import BlogCard from '@/components/BlogCard';
 import Link from 'next/link';
@@ -23,11 +30,7 @@ export default function SearchClient({ initialPosts, routePrefix = '', homeHref 
   useEffect(() => {
     if (!searchParams) return;
     const q = searchParams.get('q') || '';
-    const tagsParam = searchParams.get('tags') || '';
-    const tags = tagsParam
-      .split(',')
-      .map(t => t.trim())
-      .filter(Boolean);
+    const tags = selectedTagKeys(searchParams).map((key) => tagLabel(key, 'zh'));
 
     setSearchTerm(q);
     setSelectedTags(tags);

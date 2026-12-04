@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 接收本地化文章、语言和路由前缀。
+ * [OUTPUT]: 渲染首页、归档、关于页与文章详情。
+ * [POS]: 公开页面与优化版预览共用这些视图。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import Link from 'next/link';
 import Image from 'next/image';
 import MarkdownContent from '@/components/MarkdownContent';
@@ -14,6 +20,7 @@ import type { NotionPost } from '@/lib/notion';
 import { classifyAboutSection, parseAboutMarkdown, parseProjectEntries, stripLeadingGuide } from '@/lib/about-format';
 import type { AboutContactsOverride } from '@/lib/about-format';
 import type { OptimizedLocale } from '@/lib/optimized-i18n';
+import { tagSearchHref } from '@/lib/blog-tags';
 import { optimizedRoots } from '@/lib/optimized-i18n';
 import styles from '@/app/preview/optimized/optimized.module.css';
 
@@ -312,7 +319,7 @@ export function OptimizedArticle({ post, allPosts, locale = 'zh', routeRoot, com
                   {post.tags.map((tag) => (
                     <Link
                       key={tag.name}
-                      href={`${root}/search?tags=${encodeURIComponent(tag.name)}`}
+                      href={tagSearchHref(root, tag.name)}
                       className={`px-2 py-1 rounded text-xs transition-colors notion-tag-${tag.color}`}
                     >
                       {tag.name}

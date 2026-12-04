@@ -9,7 +9,7 @@
 - `PreviewEmbedBridge.tsx`：工作台内嵌适配；隐藏博客外壳并同步主题与可见状态。
 - `OptimizedPages.tsx`：优化版列表、文章和关于页渲染。
 - `OptimizedLanguageSwitcher.tsx`：优化版中英文路由切换。
-- `OptimizedSearchClient.tsx`：优化版文章搜索与标签筛选。
+- `OptimizedSearchClient.tsx`：公开页与优化版预览共用搜索；网址保存关键词和标签键，支持切换语言。
 - `CopyContactButton.tsx`：联系信息复制与失败提示。
 - `VersionCompareBar.tsx`：原版和优化版切换；嵌入校对页时隐藏。
 

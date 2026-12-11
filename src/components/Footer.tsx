@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 读取当前路径、语言及页脚样式。
+ * [OUTPUT]: 展示品牌和站内导航，窄屏提供 RSS 订阅入口。
+ * [POS]: 位于根布局末尾，订阅链接通向已有 RSS 页面。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 'use client';
 
 import Link from 'next/link';
@@ -28,6 +34,7 @@ export default function Footer() {
             <Link href={`${siteRoot}/blog`}>{isEnglish ? 'Articles' : '文章'}</Link>
             <Link href={`${siteRoot}/about`}>{isEnglish ? 'About' : '关于'}</Link>
             <Link href={`${siteRoot}/search`}>{isEnglish ? 'Search' : '搜索'}</Link>
+            <Link href="/rss" className="min-[761px]:hidden">{isEnglish ? 'Subscribe via RSS' : 'RSS 订阅'}</Link>
             <a href="https://lingyi.tools" target="_blank" rel="noopener noreferrer">lingyi.tools</a>
           </nav>
           <div className={previewStyles.footerFriends}>

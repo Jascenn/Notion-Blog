@@ -1,10 +1,19 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export default function VersionCompareBar() {
   const pathname = usePathname();
+  const [embedded, setEmbedded] = useState(false);
+
+  useEffect(() => {
+    setEmbedded(new URLSearchParams(window.location.search).get('embed') === '1');
+  }, []);
+
+  if (embedded || pathname.startsWith('/preview/compare')) return null;
+
   const originalPrefix = '/preview/original';
   const optimizedPrefix = '/preview/optimized';
   const isOptimized = pathname.startsWith(optimizedPrefix);

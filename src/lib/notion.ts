@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 依赖 Notion 凭据、统一请求队列与正文转换器。
+ * [OUTPUT]: 提供文章读取、元数据轮询与只读预览 JSON 请求。
+ * [POS]: 博客 Notion 数据入口；预览模块复用鉴权与重试。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import { logger } from './logger';
 import { Client } from '@notionhq/client';
 import { NotionToMarkdown } from 'notion-to-md';
@@ -24,8 +30,23 @@ export interface NotionPost {
   cover?: string | null;
   pinned?: boolean;
   homepageSlot?: 'cover' | 'second' | 'third' | null;
+  series?: string | null;
   type?: PostKind;
   language?: NotionLocale;
+}
+
+// 校对预览只取元数据，不读正文。列表与轮询都走这个轻量结构。
+export interface NotionPreviewMeta {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  published: boolean;
+  publishedAt: string;
+  updatedAt: string;
+  language: NotionLocale;
+  pageUrl: string;
+  publicUrl: string;
 }
 
 // Notion API 响应类型
@@ -84,6 +105,7 @@ interface NotionProperties {
   Type?: { select?: NotionSelect };
   Pinned?: NotionCheckbox;
   Language?: { select?: NotionSelect };
+  Series?: { rich_text: NotionRichText[] };
 }
 
 interface NotionPage {
@@ -91,6 +113,7 @@ interface NotionPage {
   properties: NotionProperties;
   cover?: NotionCover;
   last_edited_time: string;
+  public_url?: string | null;
 }
 
 // Notion 块内容类型
@@ -316,6 +339,18 @@ async function fetchWithTimeout(url: string, options: FetchOptions, timeout = 60
 
 let dataSourceIdPromise: Promise<string> | null = null;
 
+export async function fetchNotionPreviewJson(path: string): Promise<Record<string, unknown>> {
+  if (!/^\/(pages|blocks)\/[a-f0-9-]+(?:\/children(?:\?.*)?)?$/i.test(path)) {
+    throw new Error('Invalid Notion preview path');
+  }
+  const response = await fetchWithTimeout(`https://api.notion.com/v1${path}`, {
+    headers: getHeaders(),
+    cache: 'no-store',
+  }, 15000, 1);
+  if (!response.ok) throw new Error(`Notion preview request failed: ${response.status}`);
+  return response.json();
+}
+
 async function getNotionDataSourceId(): Promise<string> {
   if (process.env.NOTION_DATA_SOURCE_ID) return process.env.NOTION_DATA_SOURCE_ID;
   if (dataSourceIdPromise) return dataSourceIdPromise;
@@ -359,6 +394,17 @@ async function queryNotionDataSource(body: Record<string, unknown>, timeout = 15
   }, timeout);
 }
 
+// 校对轮询必须绕过 Next 的 fetch 缓存；否则 last_edited_time 会滞后到 revalidate 窗口之后。
+async function queryNotionDataSourceFresh(body: Record<string, unknown>, timeout = 15000): Promise<Response> {
+  const dataSourceId = await getNotionDataSourceId();
+  return fetchWithTimeout(`https://api.notion.com/v1/data_sources/${dataSourceId}/query`, {
+    method: 'POST',
+    headers: getHeaders(),
+    cache: 'no-store',
+    body: JSON.stringify(body),
+  }, timeout);
+}
+
 const languageName: Record<NotionLocale, string> = {
   zh: '🇨🇳 Zh-CN',
   en: '🇺🇸 En-US',
@@ -387,6 +433,27 @@ function publishedFilter() {
       { property: 'Published', checkbox: { equals: true } },
     ],
   };
+}
+
+// 定时发布：日期只填到天，按北京时间当天 19:00 放出
+const RELEASE_HOUR = 19;
+const RELEASE_OFFSET = '+08:00';
+
+function releaseTime(publishedAt?: string | null): number {
+  if (!publishedAt) return 0;
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(publishedAt);
+  const value = dateOnly ? `${publishedAt}T${RELEASE_HOUR}:00:00${RELEASE_OFFSET}` : publishedAt;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? 0 : time;
+}
+
+export function isReleased(post: { publishedAt?: string | null }, now: number = Date.now()): boolean {
+  return releaseTime(post.publishedAt) <= now;
+}
+
+function parseSeries(page: NotionPage): string | null {
+  const raw = getPlainText(page.properties.Series?.rich_text || []).trim();
+  return raw || null;
 }
 
 function parseLanguage(page: NotionPage): NotionLocale {
@@ -454,6 +521,84 @@ async function getChineseHomepageSlots(): Promise<Map<string, NonNullable<Notion
     logger.error('Error fetching Chinese homepage slots', error);
   }
   return slots;
+}
+
+function toPreviewMeta(page: NotionPage): NotionPreviewMeta | null {
+  const slug = getPlainText(page.properties.Slug?.rich_text || []).trim();
+  const type = parsePostType(page);
+  if (!slug || !isArticleRecord({ type, slug })) return null;
+  return {
+    id: page.id,
+    title: getPlainText(page.properties.Title?.title || []),
+    slug,
+    excerpt: getPlainText(page.properties.Summary?.rich_text || []),
+    published:
+      (page.properties.Status?.select?.name === '✅ Published') ||
+      (page.properties.Published?.checkbox || false),
+    publishedAt:
+      page.properties['Published Date']?.date?.start ||
+      page.last_edited_time ||
+      new Date().toISOString(),
+    updatedAt: page.last_edited_time,
+    language: parseLanguage(page),
+    pageUrl: `https://www.notion.so/${page.id.replace(/-/g, '')}`,
+    // 只有「发布到 web」后 Notion 才返回 public_url；校对页用它打开真身窗口
+    publicUrl: page.public_url || '',
+  };
+}
+
+async function queryPreviewPages(filter: Record<string, unknown>): Promise<NotionPage[]> {
+  const pages: NotionPage[] = [];
+  let cursor: string | undefined;
+
+  for (let pageIndex = 0; pageIndex < 5; pageIndex += 1) {
+    const response = await queryNotionDataSourceFresh({
+      filter,
+      page_size: 100,
+      ...(cursor ? { start_cursor: cursor } : {}),
+    }, 20000);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      logger.error(`Preview Notion API Error: ${response.status}`, errorText);
+      throw new Error(`Notion preview query failed: ${response.status}`);
+    }
+
+    const data = await response.json() as {
+      results?: NotionPage[];
+      has_more?: boolean;
+      next_cursor?: string | null;
+    };
+    pages.push(...(data.results || []));
+    if (!data.has_more || !data.next_cursor) break;
+    cursor = data.next_cursor;
+  }
+
+  return pages;
+}
+
+export async function getPreviewPostMetas(): Promise<NotionPreviewMeta[]> {
+  const pages = await queryPreviewPages({
+    and: [
+      articleTypeFilter(),
+      { property: 'Slug', rich_text: { is_not_empty: true } },
+    ],
+  });
+  return pages
+    .map(toPreviewMeta)
+    .filter((item): item is NotionPreviewMeta => Boolean(item));
+}
+
+export async function getPreviewMetasBySlug(slug: string): Promise<NotionPreviewMeta[]> {
+  const pages = await queryPreviewPages({
+    and: [
+      articleTypeFilter(),
+      { property: 'Slug', rich_text: { equals: slug } },
+    ],
+  });
+  return pages
+    .map(toPreviewMeta)
+    .filter((item): item is NotionPreviewMeta => Boolean(item));
 }
 
 // Mock posts removed - using real Notion data only
@@ -554,9 +699,22 @@ export async function getPosts(locale: NotionLocale = 'zh', includeUnpublished =
     );
 
 
-    if (locale !== 'en') return posts;
+    const seriesByPageId = new Map(
+      (data.results as NotionPage[]).map((page) => [page.id, parseSeries(page)] as const)
+    );
+    const postsWithSeries = posts.map((post) => ({
+      ...post,
+      series: seriesByPageId.get(post.id) ?? null,
+    }));
+
+    // 日期没到的文章不进任何列表；预览路由（includeUnpublished）不受影响
+    const visiblePosts = includeUnpublished
+      ? postsWithSeries
+      : postsWithSeries.filter((post) => isReleased(post));
+
+    if (locale !== 'en') return visiblePosts;
     const chineseSlots = await getChineseHomepageSlots();
-    return posts.map((post) => ({
+    return visiblePosts.map((post) => ({
       ...post,
       homepageSlot: chineseSlots.get(post.slug) || null,
     }));
@@ -568,10 +726,16 @@ export async function getPosts(locale: NotionLocale = 'zh', includeUnpublished =
 }
 
 // 根据 slug 获取单篇文章
-export async function getPostBySlug(slug: string, locale: NotionLocale = 'zh', includeUnpublished = false): Promise<NotionPost | null> {
+export async function getPostBySlug(
+  slug: string,
+  locale: NotionLocale = 'zh',
+  includeUnpublished = false,
+  options?: { noCache?: boolean },
+): Promise<NotionPost | null> {
   try {
 
-    const response = await queryNotionDataSource({
+    const query = options?.noCache ? queryNotionDataSourceFresh : queryNotionDataSource;
+    const response = await query({
         filter: {
           and: [
             ...(!includeUnpublished ? [publishedFilter()] : []),
@@ -602,9 +766,18 @@ export async function getPostBySlug(slug: string, locale: NotionLocale = 'zh', i
       return null;
     }
 
+    // 定时发布：日期没到的文章，详情页也按不存在处理
+    if (!includeUnpublished) {
+      const publishedAt =
+        page.properties['Published Date']?.date?.start || page.last_edited_time;
+      if (!isReleased({ publishedAt })) {
+        return null;
+      }
+    }
+
     // 获取页面内容
     try {
-      const content = await getPageMarkdown(page.id);
+      const content = await getPageMarkdown(page.id, options?.noCache === true);
 
       return {
         id: page.id,
@@ -870,11 +1043,13 @@ async function getChildrenBlocks(blockId: string): Promise<NotionBlock[]> {
   });
 }
 
-async function getPageMarkdown(pageId: string): Promise<string> {
+async function getPageMarkdown(pageId: string, bypassCache = false): Promise<string> {
   // 检查页面缓存
-  const cached = pageCache.get(pageId);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.data;
+  if (!bypassCache) {
+    const cached = pageCache.get(pageId);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+      return cached.data;
+    }
   }
 
   let result = '';
@@ -916,7 +1091,7 @@ async function getPageMarkdown(pageId: string): Promise<string> {
   }
 
   // 缓存结果
-  if (result) {
+  if (result && !bypassCache) {
     pageCache.set(pageId, {
       data: result,
       timestamp: Date.now()

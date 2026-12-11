@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.1] - 2026-12-04
+
+- 中英文搜索共用标签标识。切换语言、刷新或分享网址时保留筛选，已有标签链接仍可打开。
+- 中英文文章正文的外链保留下划线，句末不再出现外链箭头。
+- 手机页脚新增 RSS 订阅入口。
+
+## [2.5.0] - 2026-12-03
+
+- 新增工作台三源校对页面，支持 Notion 原生块只读预览、博客中文与英文真实渲染。缺少译文时显示空态。
+- 双栏可同步滚动，支持跳到正文和手动调整两栏起点。Notion 属性可折叠，窄屏可切换来源。
+- 每 8 秒检查文章编辑时间，正文变化后重新读取。页面在后台时暂停检查。
+- 工作台服务端使用 Bearer 密钥签发单篇两小时凭据。校对页和接口禁止缓存与索引，嵌入仅允许指定工作台来源。
+- 本地开发脚本与样式使用独立资源网址并禁用缓存，避免重新载入后仍显示旧工具栏。
+
+## [2.4.2] - 2026-12-02
+
+### Fixed
+- 🔗 **本地预览误判站内链接**：`ExternalLinkIcon` 原先只比较 `window.location.hostname`，本地 `127.0.0.1` 下文章里的 `https://lingyi.me/...` 会被当成外链并追加 `↗`；现新增本站域名白名单，本地预览与线上展示一致
+- 🗓️ **相关文章日期少一天**：`RelatedPosts`、`BlogCard`、`BlogPostView` 的 `toLocaleDateString` 未指定时区，Vercel 以 UTC 渲染时 `2026-01-02` 会显示成 `2026/01/01`；现统一固定 `Asia/Shanghai`
+
 ## [2.4.1] - 2026-11-27
 
 ### Added

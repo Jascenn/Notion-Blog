@@ -29,14 +29,17 @@ export default function BlogCard({ post, hrefPrefix = '' }: BlogCardProps) {
       return date.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
-        day: 'numeric'
+        day: 'numeric',
+        // 固定北京时间，避免部署到 UTC 服务器后日期少一天
+        timeZone: 'Asia/Shanghai'
       });
     } else {
       // 中文模式：斜杠分隔格式 2025/09/25
       return date.toLocaleDateString('zh-CN', {
         year: 'numeric',
         month: '2-digit',
-        day: '2-digit'
+        day: '2-digit',
+        timeZone: 'Asia/Shanghai'
       });
     }
   };

@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 读取发布记录、界面语言与展示模式。
+ * [OUTPUT]: 提供中英文版本更新列表。
+ * [POS]: 关于页复用此组件展示读者可见的更新。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 'use client';
 
 import { useState } from 'react';
@@ -5,6 +11,13 @@ import previewStyles from '@/app/preview/optimized/optimized.module.css';
 import type { OptimizedLocale } from '@/lib/optimized-i18n';
 
 const changelogData = [
+  {
+    version: 'v2.5.1', date: '2026-12-04', title: '双语标签筛选与手机订阅',
+    changes: [
+      { type: '修复', color: 'text-red-500', text: '切换中英文时保留标签筛选，之前收藏的标签链接仍可打开。' },
+      { type: '优化', color: 'text-blue-500', text: '文章正文去掉外链箭头，手机页脚可直接打开 RSS 订阅。' },
+    ],
+  },
   {
     version: 'v2.4.1',
     date: '2026-11-27',
@@ -162,6 +175,13 @@ const changelogData = [
 ];
 
 const englishChangelogData = [
+  {
+    version: 'v2.5.1', date: '2026-12-04', title: 'Bilingual tag filters and mobile RSS',
+    changes: [
+      { type: 'Fix', color: 'text-red-500', text: 'Tag filters carry over when switching languages. Existing tag bookmarks still work.' },
+      { type: 'Improve', color: 'text-blue-500', text: 'Article links now use a simple underline. The mobile footer includes an RSS subscription link.' },
+    ],
+  },
   {
     version: 'v2.4.1', date: '2026-11-27', title: 'Comment loading indicator and network fallback',
     changes: [

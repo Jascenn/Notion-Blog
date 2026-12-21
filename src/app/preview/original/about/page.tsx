@@ -1,12 +1,6 @@
-import type { Metadata } from 'next';
-import AboutPage from '@/app/about/page';
-
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
-
-export const metadata: Metadata = {
-  title: '关于 · 原版预览',
-  robots: { index: false, follow: false },
-};
-
-export default AboutPage;
+// Static-export placeholder: the preview workbench is served behind the
+// PREVIEW_SECRET gate by the Cloudflare Worker, never baked into the public
+// static site.
+export default function Page() {
+  return null;
+}

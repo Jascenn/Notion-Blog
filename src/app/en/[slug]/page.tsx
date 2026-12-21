@@ -6,8 +6,20 @@ import { localizeOptimizedPost, localizeOptimizedPosts } from '@/lib/optimized-i
 import { RSS_ALTERNATE_TYPES } from '@/lib/site';
 import { OptimizedArticle } from '@/components/preview/OptimizedPages';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+
+
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  try {
+    const posts = await getPostsOnly('en');
+    if (posts.length === 0) throw new Error('No published posts from Notion; refusing to build an empty site');
+    return posts.map((post) => ({ slug: post.slug }));
+  } catch (error) {
+    throw error;
+  }
+}
+
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

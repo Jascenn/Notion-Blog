@@ -3,8 +3,7 @@ import { getAboutPost, getAboutContacts, getConfig } from '@/lib/notion';
 import { OptimizedAbout } from '@/components/preview/OptimizedPages';
 import { RSS_ALTERNATE_TYPES } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+
 
 export const metadata: Metadata = {
   title: '关于',

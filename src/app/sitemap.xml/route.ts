@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getPostsOnly } from '@/lib/notion';
 
-export const revalidate = 3600; // 1 hour
+ // 1 hour
+
+export const dynamic = 'force-static';
 
 export async function GET() {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://lingyi.me').replace(/\/$/, '');

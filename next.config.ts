@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
 
   // 图片优化配置
   images: {
+    unoptimized: true,
     // 允许外链图片
     remotePatterns: [
       {
@@ -73,7 +74,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   // 输出配置
-  output: 'standalone',
+  output: 'export',
 
   // 性能优化：实验性功能
   experimental: {
@@ -97,89 +98,6 @@ const nextConfig: NextConfig = {
     } : false,
   },
 
-  // 开发资源随源码更新。生产构建保留长期缓存。
-  async headers() {
-    return [
-      // 安全头配置
-      {
-        source: '/:path*',
-        headers: [
-          {
-            key: 'X-DNS-Prefetch-Control',
-            value: 'on'
-          },
-          {
-            key: 'Strict-Transport-Security',
-            value: 'max-age=63072000; includeSubDomains; preload'
-          },
-          {
-            key: 'X-XSS-Protection',
-            value: '1; mode=block'
-          },
-          {
-            key: 'X-Content-Type-Options',
-            value: 'nosniff'
-          },
-          {
-            key: 'Referrer-Policy',
-            value: 'origin-when-cross-origin'
-          },
-          {
-            key: 'Content-Security-Policy',
-            value: SITE_CSP
-          }
-        ]
-      },
-      {
-        source: '/((?!preview/).*)',
-        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
-      },
-      // Next.js 静态资源（_next/static）
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: isDevelopment ? 'no-store' : 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-      // 图片资源
-      {
-        source: '/images/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=2592000, stale-while-revalidate=86400',
-          },
-        ],
-      },
-      // public 目录静态文件
-      {
-        source: '/:path*.{jpg,jpeg,png,gif,svg,webp,ico,woff,woff2,ttf,otf,eot}',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=2592000, stale-while-revalidate=86400',
-          },
-        ],
-      },
-      // Giscus 自定义皮肤 CSS 需允许 giscus.app 跨域读取
-      {
-        source: '/styles/:path*',
-        headers: [
-          {
-            key: 'Access-Control-Allow-Origin',
-            value: '*',
-          },
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=86400, stale-while-revalidate=604800',
-          },
-        ],
-      },
-    ];
-  },
 }
 
 export default withSentryConfig(nextConfig, {

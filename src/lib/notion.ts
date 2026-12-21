@@ -362,7 +362,9 @@ async function getNotionDataSourceId(): Promise<string> {
     const response = await fetchWithTimeout(`https://api.notion.com/v1/databases/${databaseId}`, {
       method: 'GET',
       headers: getHeaders(),
-      cache: 'no-store',
+      // 静态导出下 no-store 会被判 dynamic=error 并让整页拉取失败；
+      // data source id 长期不变，走与其它 Notion 请求相同的缓存策略。
+      ...getFetchOptions(),
     }, 15000);
 
     if (!response.ok) {

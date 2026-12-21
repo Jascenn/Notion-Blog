@@ -24,8 +24,10 @@ export const logger = {
     if (isDevelopment) {
       console.error(`[ERROR] ${message}`, error);
     } else {
-      // 生产环境只显示关键信息，不暴露详细错误
-      console.error(`[ERROR] ${message}`);
+      // 生产环境只显示关键信息，不暴露详细错误；构建日志需要错误摘要定位
+      // Notion 拉取失败（如限流状态码），只带 message 不带堆栈与请求内容。
+      const detail = error instanceof Error ? `: ${error.message}` : '';
+      console.error(`[ERROR] ${message}${detail}`);
     }
   },
 };

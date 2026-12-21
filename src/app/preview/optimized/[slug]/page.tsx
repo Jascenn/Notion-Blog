@@ -4,7 +4,7 @@
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return [];
+  return [{ slug: '__placeholder__' }];
 }
 
 export default function Page() {

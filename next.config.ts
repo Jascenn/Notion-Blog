@@ -78,6 +78,11 @@ const nextConfig: NextConfig = {
 
   // 性能优化：实验性功能
   experimental: {
+    // 静态生成串行化：构建时逐页拉 Notion，并行 worker 会把 Notion API
+    // 打到限流，导致文章页生成 404 空壳。单 worker 慢但可靠。
+    cpus: 1,
+    staticGenerationMaxConcurrency: 1,
+    staticGenerationMinPagesPerWorker: 1000,
     // 优化包导入，减少包体积
     optimizePackageImports: [
       'react-markdown',

@@ -8,6 +8,7 @@ import ScrollToTop from "@/components/ScrollToTop";
 import ReadingProgress from "@/components/ReadingProgress";
 import Analytics from "@/components/Analytics";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
+import Snowfall from "@/components/Snowfall";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://lingyi.me'),
@@ -91,6 +92,7 @@ export default function RootLayout({
         <Analytics />
         <GoogleAnalytics />
         <ReadingProgress />
+        <Snowfall />
         <Navigation />
         <main className="min-h-screen bg-white dark:bg-gray-900">
           {children}

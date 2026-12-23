@@ -1,10 +1,4 @@
 /*
- * [INPUT]: 依赖站点 CSP 常量与 Next.js 配置能力。
- * [OUTPUT]: 提供构建、图片、缓存和非预览页嵌入保护配置。
- * [POS]: 预览页的精确嵌入策略由 middleware 验证凭据后输出。
- * [PROTOCOL]: Update this header on change, then check AGENTS.md
- */
-/*
  * [INPUT]: 依赖 Next.js、Sentry 与统一 SITE_CSP。
  * [OUTPUT]: 声明资源、安全头与构建配置。
  * [POS]: 普通页面保持同源框架保护；预览门禁单独决定嵌入源。

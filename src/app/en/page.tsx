@@ -4,8 +4,7 @@ import { getPostsOnly, getConfig } from '@/lib/notion';
 import { localizeOptimizedPosts } from '@/lib/optimized-i18n';
 import { RSS_ALTERNATE_TYPES } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+
 
 export const metadata: Metadata = {
   title: 'LingYi — Full-stack development, AI tools and workflows',

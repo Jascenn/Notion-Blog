@@ -5,18 +5,29 @@ import { logger } from '@/lib/logger';
 import { RSS_ALTERNATE_TYPES } from '@/lib/site';
 
 // 启用增量静态再生成（ISR）- 每 60 秒重新验证一次
-export const revalidate = 60;
+
 
 // 生成静态路径（可选：用于构建时的静态生成）
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   try {
     const posts = await getPostsOnly();
+    if (posts.length === 0) {
+      // CI builds without Notion credentials only verify compilation; emit a
+      // placeholder param so static export can finish. Production builds
+      // (Cloudflare Pages) always have credentials and keep the empty-site guard.
+      if (process.env.CI && !process.env.NOTION_TOKEN && !process.env.NOTION_SECRET) {
+        return [{ slug: '__ci_placeholder__' }];
+      }
+      throw new Error('No published posts from Notion; refusing to build an empty site');
+    }
     return posts.map((post) => ({
       slug: post.slug,
     }));
   } catch (error) {
     logger.error('Error generating static params', error);
-    return [];
+    throw error;
   }
 }
 

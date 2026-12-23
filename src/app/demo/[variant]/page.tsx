@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const revalidate = 60;
+
 
 export function generateStaticParams() {
   return DEMO_VARIANTS.map((variant) => ({ variant: variant.id }));

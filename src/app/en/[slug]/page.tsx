@@ -6,8 +6,28 @@ import { localizeOptimizedPost, localizeOptimizedPosts } from '@/lib/optimized-i
 import { RSS_ALTERNATE_TYPES } from '@/lib/site';
 import { OptimizedArticle } from '@/components/preview/OptimizedPages';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+
+
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  try {
+    const posts = await getPostsOnly('en');
+    if (posts.length === 0) {
+      // CI builds without Notion credentials only verify compilation; emit a
+      // placeholder param so static export can finish. Production builds
+      // (Cloudflare Pages) always have credentials and keep the empty-site guard.
+      if (process.env.CI && !process.env.NOTION_TOKEN && !process.env.NOTION_SECRET) {
+        return [{ slug: '__ci_placeholder__' }];
+      }
+      throw new Error('No published posts from Notion; refusing to build an empty site');
+    }
+    return posts.map((post) => ({ slug: post.slug }));
+  } catch (error) {
+    throw error;
+  }
+}
+
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

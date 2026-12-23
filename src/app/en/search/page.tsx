@@ -5,8 +5,7 @@ import { localizeOptimizedPosts } from '@/lib/optimized-i18n';
 import { RSS_ALTERNATE_TYPES } from '@/lib/site';
 import OptimizedSearchClient from '@/components/preview/OptimizedSearchClient';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+
 
 export const metadata: Metadata = {
   title: 'Search',

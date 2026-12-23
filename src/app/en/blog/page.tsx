@@ -4,8 +4,7 @@ import { localizeOptimizedPosts } from '@/lib/optimized-i18n';
 import { OptimizedArchive } from '@/components/preview/OptimizedPages';
 import { RSS_ALTERNATE_TYPES } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+
 
 export const metadata: Metadata = {
   title: 'Articles',

@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.6.0] - 2026-12-24
 
-- 顶部导航在「文章」与「关于」之间新增「每日未知」，新标签页打开 daily.lingyi.tools；英文站同位置显示 Daily Unknown。每日未知是每天更新一篇「你可能不知道的事」的独立小站，事实给出处、推测单独标明。
+- 顶部导航在「文章」与「关于」之间新增「每日未知」，新标签页打开 daily.lingyi.tools；英文站同位置显示 Daily Unknown。每日未知是每天更新一篇「你可能不知道的事」的独立小站，事实给出处、推测单独标明。导航入口不带外链箭头。
 - 博客迁到 Cloudflare Pages 静态托管（2026-12-22 切换，PR #60），域名、文章结构与功能保持不变，仍在 Notion 发布。
 
 ## [2.5.1] - 2026-12-04

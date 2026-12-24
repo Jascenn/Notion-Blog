@@ -10,7 +10,8 @@ import { useEffect, useState } from 'react';
 
 // 本站域名：预览环境（localhost / 127.0.0.1）下也要把站内绝对链接当成内链，
 // 否则本地会多出一个 ↗，和线上展示不一致。
-const SITE_HOSTS = new Set(['lingyi.me', 'www.lingyi.me']);
+// daily.lingyi.tools 是自有站点，导航入口不带外链箭头（2026-12-24 用户点名不要箭头）。
+const SITE_HOSTS = new Set(['lingyi.me', 'www.lingyi.me', 'daily.lingyi.tools']);
 
 // tw93 风格的外链检测和图标显示
 export default function ExternalLinkIcon() {

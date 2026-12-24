@@ -184,3 +184,5 @@ docs/PROJECT_SUMMARY.md
 
 # 测试脚本（本地测试）
 tests/
+!workers/simple-blog-api/tests/
+!workers/simple-blog-api/tests/**

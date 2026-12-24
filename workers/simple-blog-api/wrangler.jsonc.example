@@ -1,0 +1,36 @@
+{
+  // 示例配置（不含真实 Account ID、KV ID 或任何密钥）
+  // 实际部署时按线上 bindings 通过 wrangler secrets 或 Dashboard/REST API 注入
+  "name": "simple-blog-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BLOG_STATE",
+      "id": "<KV_NAMESPACE_ID>"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "https://lingyi.me",
+    "NEWSLETTER_FROM": "LingYi <newsletter@lingyi.me>",
+    "NEWSLETTER_DIGEST_DAYS": "7",
+    "NOTION_WEBHOOK_ACCEPT_VERIFICATION": "0"
+  }
+  // 其余密钥通过 secret 注入（不要写入本文件）：
+  // - CRON_SECRET
+  // - KV_REST_API_URL / KV_REST_API_TOKEN
+  // - NEWSLETTER_SENT_LOG_DATABASE_ID
+  // - NOTION_ANALYTICS_DATA_SOURCE_ID
+  // - NOTION_DATABASE_ID
+  // - NOTION_SUBSCRIBERS_DATABASE_ID
+  // - NOTION_TOKEN
+  // - NOTION_WEBHOOK_SECRET（可选，也可首次验证时存 BLOG_STATE KV）
+  // - PAGES_DEPLOY_HOOK_URL
+  // - PREVIEW_SECRET
+  // - RESEND_API_KEY
+  // - RESEND_WEBHOOK_SECRET
+}

@@ -12,6 +12,7 @@ Next.js 15 + React 19 + TypeScript + Notion API。
 - `src/lib/notion-document.ts`：读取原生块与页面属性，不转 Markdown。
 - `src/lib/preview-embed.ts`：工作台受限嵌入认证与 CSP。
 - `scripts/`：Notion 内容同步与数据维护。
+- `workers/simple-blog-api/`：Cloudflare 接口与自动构建防抖调度 Worker（纯 ES Modules，零构建依赖）。
 
 ## 校对约束
 

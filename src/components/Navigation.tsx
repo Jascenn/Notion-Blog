@@ -23,6 +23,7 @@ export default function Navigation() {
       : (isEnglish ? '/en' : '');
     const optimizedNavigation = [
       { name: isEnglish ? 'Articles' : '文章', href: `${siteRoot}/blog`, match: `${siteRoot}/blog`, id: 'articles' },
+      { name: isEnglish ? 'Daily Unknown' : '每日未知', href: 'https://daily.lingyi.tools/', match: 'https://daily.lingyi.tools/', id: 'daily' },
       { name: isEnglish ? 'About' : '关于', href: `${siteRoot}/about`, match: `${siteRoot}/about`, id: 'about' },
       { name: isEnglish ? 'Subscribe' : '订阅', href: '/rss', match: '/rss', id: 'subscribe' },
       { name: isEnglish ? 'Search' : '搜索', href: `${siteRoot}/search`, match: `${siteRoot}/search`, id: 'search' },
@@ -45,7 +46,7 @@ export default function Navigation() {
                     key={item.name}
                     href={item.href}
                     className={active ? previewStyles.navActive : undefined}
-                    target={item.id === 'subscribe' ? '_blank' : undefined}
+                    target={item.id === 'subscribe' || item.id === 'daily' ? '_blank' : undefined}
                   >
                     {item.name}
                   </Link>

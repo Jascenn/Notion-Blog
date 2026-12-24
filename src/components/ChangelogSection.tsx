@@ -12,6 +12,13 @@ import type { OptimizedLocale } from '@/lib/optimized-i18n';
 
 const changelogData = [
   {
+    version: 'v2.6.0', date: '2026-12-24', title: '导航接入每日未知，博客迁 Cloudflare',
+    changes: [
+      { type: '新增', color: 'text-green-500', text: '顶部导航新增「每日未知」，每天一篇你可能不知道的事，事实给出处、推测单独标明，点开直达 daily.lingyi.tools。' },
+      { type: '优化', color: 'text-blue-500', text: '博客迁到 Cloudflare Pages 静态托管，域名和阅读体验不变，仍在 Notion 发布。' },
+    ],
+  },
+  {
     version: 'v2.5.1', date: '2026-12-04', title: '双语标签筛选与手机订阅',
     changes: [
       { type: '修复', color: 'text-red-500', text: '切换中英文时保留标签筛选，之前收藏的标签链接仍可打开。' },
@@ -175,6 +182,13 @@ const changelogData = [
 ];
 
 const englishChangelogData = [
+  {
+    version: 'v2.6.0', date: '2026-12-24', title: 'Daily Unknown in the nav, blog moves to Cloudflare',
+    changes: [
+      { type: 'Add', color: 'text-green-500', text: 'The top navigation now links to Daily Unknown, one short piece a day about something you may not know, with sources for facts and speculation clearly marked, at daily.lingyi.tools.' },
+      { type: 'Improve', color: 'text-blue-500', text: 'The blog now runs on Cloudflare Pages static hosting. Same domain, same reading experience, still published from Notion.' },
+    ],
+  },
   {
     version: 'v2.5.1', date: '2026-12-04', title: 'Bilingual tag filters and mobile RSS',
     changes: [

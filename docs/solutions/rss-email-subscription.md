@@ -25,17 +25,21 @@ Next.js 的 metadata 是**按段浅合并**：子页面只要导出自己的 `al
 
 ## 3. 邮件订阅层
 
-### 3.1 收名单（双重确认，`/api/subscribe` + `src/lib/subscribe.ts`）
+### 3.1 收名单（双重确认，`/api/subscribe` + `workers/simple-blog-api/src/subscribe.js`）
 
 * 邮箱正则校验 + 同 IP 每分钟 5 次限流 + Notion 查重。
 * 订阅名单存 Notion（Email title + 状态 select：待确认 / 已订阅 / 已退订）。
-* 双重确认（Double Opt-in）：订阅先落「待确认」并发确认邮件（HMAC token 链接，`NEWSLETTER_TOKEN_SECRET` 签名，回退 `CRON_SECRET`），`GET /api/subscribe/confirm` 确认后置「已订阅」并发欢迎邮件（附最近三篇文章 + RSS 地址）。
+* 双重确认（Double Opt-in）：订阅先落「待确认」并发确认邮件（HMAC token 链接，`NEWSLETTER_TOKEN_SECRET` 签名，回退 `CRON_SECRET`），`GET /api/subscribe/confirm` 确认后置「已订阅」并发欢迎邮件（从最近三篇到期文章中挑选通过链接检查的文章，并附 RSS 地址）。
 * Notion API 不允许在 workspace 顶级建库：需要先把某个页面共享给集成，再用 `NOTION_SUBSCRIBERS_PARENT_PAGE_ID` 让接口**首次调用时自动建库**，或用 `NOTION_SUBSCRIBERS_DATABASE_ID` 显式指定（生产推荐后者，避免首请求变慢）。
 
-### 3.2 发信（每周聚合周刊，`src/lib/newsletter.tsx` + `/api/cron/newsletter`）
+### 3.2 周刊选稿与发信
 
-* Vercel Cron 每周一 UTC 00:00（北京 08:00）跑（`CRON_SECRET` Bearer 认证，与 analytics cron 同模式）。
-* 取最近 7 天（`NEWSLETTER_DIGEST_DAYS` 可调）发布的非 announcement 文章，按「digest-<周一日期>」查「发送记录」库去重；无新文章直接 skipped。
+* Cloudflare Worker 每周一北京时间 08:00 起执行 `newsletter-job.js`。期号仍为 `digest-发信周一日期`，按 Notion 发送记录去重。
+* 默认取上周一 00:00 至本周一 00:00 前的中文文章，排除公告。`NEWSLETTER_DIGEST_DAYS` 可调整天数。邮件按实际区间和通过检查的篇数生成。
+* `release.js` 统一判断发布时间。仅填日期时按北京时间 19:00 生效。定时任务还需等待轮询、防抖和静态部署完成。
+* `blog.js` 在发送前请求文章，每个地址最多等待 5 秒。只接受 HTTP 200、HTML 类型、规范地址符合预期的页面，不跟随跳转。
+* 部分链接失败时只发送通过检查的文章，同一期不再补发。所有链接失败时不发信、不记账，周一 08:00 至 11:55 可随定时任务重试。没有候选文章时跳过。
+
 * Resend API 发信，**逐人发送**而非 bcc 批量：现有 Resend key 仅 Sending access，退订链接需要按收件人个性化（Gmail/Yahoo 合规）。
 * 一键退订：邮件带 `List-Unsubscribe` / `List-Unsubscribe-Post`（RFC 8058）头，正文页脚个性化退订链接 → `/api/unsubscribe` 确认页 → Notion 置「已退订」。
 * `RESEND_API_KEY` 未配置时 cron 直接返回 skipped，不影响部署。
@@ -45,16 +49,15 @@ Next.js 的 metadata 是**按段浅合并**：子页面只要导出自己的 `al
 * Resend webhook（Svix 签名校验，`RESEND_WEBHOOK_SECRET`）订阅 `contact.updated`（退订同步）、`email.bounced` / `email.complained`（写 Notion 发送记录，键：`事件:收件人:email_id`）。
 * 事件 payload 结构差异见下方踩坑表。
 
-### 3.4 邮件模板（React Email，`src/lib/emails/`）
+### 3.4 邮件模板
 
-* 周刊 `digest-email.tsx` / 确认与欢迎 `transactional-emails.tsx`；品牌头 + 期号、封面图（绝对 URL）、收件箱预览摘要（preheader）、`color-scheme` 暗色适配、纯文本版。
-* 开场白 + 结尾问候（不直接甩文章列表）；主题行「凌一 newsletter｜本周 N 篇更新（日期区间）」。
-* 字体与网站主题对齐：霞鹜文楷（LXGW WenKai）优先 + 苹方/雅黑回退；webfont 用 `<style>` 内 `@import` 加载，Gmail/Outlook 会剥离 → 自动回退系统字体，属预期行为。
+`workers/simple-blog-api/src/newsletter.js` 输出 HTML 与纯文本。默认主题为「凌一 newsletter｜上周 N 篇更新（日期区间）」。预览摘要、正文和标题使用同一份文章列表。
 
 ## 4. 踩坑记录
 
 | 问题 | 原因 | 解法 |
 |------|------|------|
+| 定时文章提前进入周刊，读者打开 404 | 周刊只检查日期下限，构建与博客对纯日期的解释不同 | 共用发布时间，按完整周期筛选，并核对线上文章地址 |
 | 文章页没有 RSS 发现链接 | 子页面 metadata 覆盖 layout | 共享常量逐页展开 |
 | Notion 401 | dotenv 默认只读 `.env`，项目配置在 `.env.local` | `dotenv.config({ path: '.env.local' })` |
 | Notion 无法建库 | 集成权限里没有页面，且 workspace 顶级建库不支持 | 用户共享页面 + API 自动建库 |

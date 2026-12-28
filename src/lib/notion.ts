@@ -1,9 +1,10 @@
 /*
- * [INPUT]: 依赖 Notion 凭据、统一请求队列与正文转换器。
+ * [INPUT]: 依赖 Notion 凭据、统一请求队列、正文转换器与共享发布规则。
  * [OUTPUT]: 提供文章读取、元数据轮询与只读预览 JSON 请求。
  * [POS]: 博客 Notion 数据入口；预览模块复用鉴权与重试。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { isReleased } from '../../workers/simple-blog-api/src/release.js';
 import { logger } from './logger';
 import { Client } from '@notionhq/client';
 import { NotionToMarkdown } from 'notion-to-md';
@@ -437,21 +438,7 @@ function publishedFilter() {
   };
 }
 
-// 定时发布：日期只填到天，按北京时间当天 19:00 放出
-const RELEASE_HOUR = 19;
-const RELEASE_OFFSET = '+08:00';
-
-function releaseTime(publishedAt?: string | null): number {
-  if (!publishedAt) return 0;
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(publishedAt);
-  const value = dateOnly ? `${publishedAt}T${RELEASE_HOUR}:00:00${RELEASE_OFFSET}` : publishedAt;
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? 0 : time;
-}
-
-export function isReleased(post: { publishedAt?: string | null }, now: number = Date.now()): boolean {
-  return releaseTime(post.publishedAt) <= now;
-}
+export { isReleased };
 
 function parseSeries(page: NotionPage): string | null {
   const raw = getPlainText(page.properties.Series?.rich_text || []).trim();

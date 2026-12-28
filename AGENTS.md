@@ -13,6 +13,7 @@ Next.js 15 + React 19 + TypeScript + Notion API。
 - `src/lib/preview-embed.ts`：工作台受限嵌入认证与 CSP。
 - `scripts/`：Notion 内容同步与数据维护。
 - `workers/simple-blog-api/`：Cloudflare 接口与自动构建防抖调度 Worker（纯 ES Modules，零构建依赖）。
+- `workers/simple-blog-api/src/release.js`：静态博客与 Worker 共用的发布规则。仅填日期时按北京时间 19:00 生效。
 
 ## 校对约束
 

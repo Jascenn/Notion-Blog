@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 已核验的文章、订阅信息与邮件配置。
+ * [OUTPUT]: 邮件正文、投递结果和发送记录。
+ * [POS]: 订阅与周刊的邮件服务。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 // 发信与邮件模板，平移自 src/lib/newsletter.tsx 与 src/lib/emails/*.tsx。
 // 模板从 React Email 简化为等价手写 HTML，文案与链接结构保留；
 // 差异：周刊模板去掉了 LXGW WenKai 网络字体 @import（邮件客户端支持差且拖慢加载）。
@@ -142,7 +148,7 @@ const DIVIDER = `<hr class="ny-divider" style="border:none;border-top:1px solid 
 export function renderConfirmEmail(confirmUrl) {
   const html = emailShell('确认订阅凌一的博客更新', `${BRAND}
 <p class="ny-text" style="margin:20px 0 8px;font-size:15px;line-height:1.7;color:#37352f;">你好，有人用这个邮箱订阅了 lingyi.me 的文章更新。如果不是你本人操作，忽略这封邮件即可，不会添加任何订阅。</p>
-<p class="ny-text" style="margin:0 0 20px;font-size:15px;color:#37352f;">点击下面的按钮确认订阅，之后每周一你会收到一封汇总本周更新的邮件。</p>
+<p class="ny-text" style="margin:0 0 20px;font-size:15px;color:#37352f;">点击下面的按钮确认订阅，之后每周一你会收到一封汇总上周更新的邮件。</p>
 <a href="${escapeHtml(confirmUrl)}" style="display:inline-block;background-color:#37352f;color:#ffffff;border-radius:6px;padding:10px 20px;font-size:14px;text-decoration:none;">确认订阅</a>
 ${DIVIDER}
 <p class="ny-muted" style="margin:0;font-size:12px;line-height:1.7;color:#9b9b9b;">如果按钮无法点击，复制这个链接到浏览器打开：</p>
@@ -151,7 +157,7 @@ ${DIVIDER}
 
 你好，有人用这个邮箱订阅了 lingyi.me 的文章更新。如果不是你本人操作，忽略这封邮件即可，不会添加任何订阅。
 
-点击下面的链接确认订阅，之后每周一你会收到一封汇总本周更新的邮件：
+点击下面的链接确认订阅，之后每周一你会收到一封汇总上周更新的邮件：
 ${confirmUrl}`;
   return { html, text };
 }
@@ -180,7 +186,7 @@ ${postsText}
 }
 
 export function renderDigestEmail(posts, issueLabel, siteUrl) {
-  const preview = `本周 ${posts.length} 篇更新：${posts.slice(0, 3).map((post) => post.title).join('、')}`;
+  const preview = `本期 ${posts.length} 篇更新：${posts.slice(0, 3).map((post) => post.title).join('、')}`;
   const postsHtml = posts.map((post, index) => `<div style="padding:16px 0;">
 ${post.coverUrl ? `<img src="${escapeHtml(post.coverUrl)}" alt="${escapeHtml(post.title)}" style="width:100%;max-width:504px;border-radius:6px;margin-bottom:12px;display:block;" />` : ''}
 <p class="ny-title" style="margin:0 0 6px;font-size:17px;font-weight:600;line-height:1.4;"><a href="${escapeHtml(post.url)}" style="color:#37352f;text-decoration:none;">${escapeHtml(post.title)}</a></p>
@@ -192,24 +198,24 @@ ${index < posts.length - 1 ? '<hr class="ny-divider" style="border:none;border-t
 <p class="ny-muted" style="margin:4px 0 0;font-size:12px;color:#787774;">${escapeHtml(issueLabel)}</p>
 <hr class="ny-divider" style="border:none;border-top:1px solid #e9e9e7;margin:20px 0 8px;" />
 <p class="ny-text" style="margin:8px 0 0;font-size:15px;line-height:1.8;color:#37352f;">Hi，我是凌一。</p>
-<p class="ny-text" style="margin:8px 0 0;font-size:15px;line-height:1.8;color:#37352f;">这周写了 ${posts.length} 篇，都是我自己试过、觉得值得说的东西，没有水文。挑感兴趣的点进去看就行，读完有任何想法，直接回这封邮件就好。</p>
+<p class="ny-text" style="margin:8px 0 0;font-size:15px;line-height:1.8;color:#37352f;">这期收录了 ${posts.length} 篇，都是我自己试过、觉得值得说的东西，没有水文。挑感兴趣的点进去看就行，读完有任何想法，直接回这封邮件就好。</p>
 ${postsHtml}
-<p class="ny-text" style="margin:16px 0 0;font-size:15px;line-height:1.8;color:#37352f;">以上就是本周的全部更新，我们下周见。</p>
+<p class="ny-text" style="margin:16px 0 0;font-size:15px;line-height:1.8;color:#37352f;">这期就到这里，我们下周见。</p>
 <hr class="ny-divider" style="border:none;border-top:1px solid #e9e9e7;margin:8px 0 16px;" />
-<p class="ny-muted" style="margin:0;font-size:12px;line-height:1.7;color:#9b9b9b;">每周一封，汇总本周更新。你可以在 <a href="${escapeHtml(siteUrl)}" style="color:#787774;">lingyi.me</a> 随时阅读，或通过 <a href="${escapeHtml(siteUrl)}/rss" style="color:#787774;">RSS</a> 订阅。</p>
+<p class="ny-muted" style="margin:0;font-size:12px;line-height:1.7;color:#9b9b9b;">每周一封，汇总近期更新。你可以在 <a href="${escapeHtml(siteUrl)}" style="color:#787774;">lingyi.me</a> 随时阅读，或通过 <a href="${escapeHtml(siteUrl)}/rss" style="color:#787774;">RSS</a> 订阅。</p>
 <p class="ny-muted" style="margin:8px 0 0;font-size:12px;color:#9b9b9b;"><a href="${UNSUB_PLACEHOLDER}" style="color:#9b9b9b;text-decoration:underline;">退订</a></p>`);
   const text = `凌一 · LingYi
 ${issueLabel}
 
 Hi，我是凌一。
 
-这周写了 ${posts.length} 篇，都是我自己试过、觉得值得说的东西，没有水文。挑感兴趣的点进去看就行，读完有任何想法，直接回这封邮件就好。
+这期收录了 ${posts.length} 篇，都是我自己试过、觉得值得说的东西，没有水文。挑感兴趣的点进去看就行，读完有任何想法，直接回这封邮件就好。
 
 ${posts.map((post) => `${post.title}\n${post.excerpt}\n阅读全文：${post.url}`).join('\n\n')}
 
-以上就是本周的全部更新，我们下周见。
+这期就到这里，我们下周见。
 
-每周一封，汇总本周更新。你可以在 lingyi.me（${siteUrl}）随时阅读，或通过 RSS 订阅：${siteUrl}/rss
+每周一封，汇总近期更新。你可以在 lingyi.me（${siteUrl}）随时阅读，或通过 RSS 订阅：${siteUrl}/rss
 退订：${UNSUB_PLACEHOLDER}`;
   return { html, text };
 }

@@ -6,6 +6,7 @@
 
 - `src/index.js`：HTTP 路由入口（`/api/health`、`/api/views/*`、`/api/subscribe*`、`/api/unsubscribe`、`/api/notion-image`、`/api/webhooks/resend`、`/api/notion-webhook`、`/api/preview*`、`/preview*`、`/api/cron/*`）与 `scheduled` 入口。
 - `src/scheduler.js`：自动构建防抖调度（`trailing-debounce-v2`）、Notion 轮询兜底、每日 analytics 与每周 newsletter 分发。
+- `src/release.js`：博客、校对、构建、周刊与欢迎邮件共用。纯日期按北京时间 19:00 生效，有时区的时间按原值生效。
 - `src/blog.js` / `src/notion.js`：Notion REST API 封装与已发布文章查询口径。
 - `src/preview.js` / `src/preview-pages.js` / `src/preview-markdown.js`：受 `PREVIEW_SECRET` 与单篇嵌入凭据保护的三源只读校对预览。
 - `src/subscribe.js` / `src/newsletter.js` / `src/newsletter-job.js`：双重确认邮件订阅与周刊推送。
@@ -44,9 +45,9 @@
 npm test
 ```
 
-> 说明：完整 `src/preview*.js` 与 `src/newsletter.js` 未修改模块在单测中通过 `tests/register-stub.mjs` 做轻量桩隔离，`src/scheduler.js` 与 `src/index.js` 按真实源码执行。
+`tests/newsletter.test.js` 使用真实模板和调度代码，模拟网络与 KV。运行时不会实际发信。周刊选稿、补跑与去重见[邮件订阅设计](../../docs/solutions/rss-email-subscription.md#3-邮件订阅层)。
 
 ## 部署注意事项
 
-- 生产环境共 `17` 个 bindings（含 `BLOG_STATE` KV 与多项 `secret_text`），通过 REST API 上传新版本时必须为所有既有 binding 设置 `type: "inherit"`，避免覆盖丢失。
+- 部署前读取生产环境的完整绑定清单（本次核对共 `20` 项）（含 `BLOG_STATE` KV 与多项 `secret_text`），通过 REST API 上传新版本时必须为所有既有 binding 设置 `type: "inherit"`，避免覆盖丢失。
 - 变更前务必先比对现网线上版本与本地源码，避免本地落后导致回退。

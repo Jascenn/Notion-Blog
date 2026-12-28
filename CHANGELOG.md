@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.1] - 2026-12-28
+
+- 周一的周刊汇总上周一到周日的文章。邮件标题与正文按实际收录篇数显示。
+- 修复定时文章提前进入邮件的问题。周刊和欢迎邮件发送前都会检查文章链接。
+
 ## [2.6.0] - 2026-12-24
 
 - 顶部导航在「文章」与「关于」之间新增「每日未知」，新标签页打开 daily.lingyi.tools；英文站同位置显示 Daily Unknown。每日未知是每天更新一篇「你可能不知道的事」的独立小站，事实给出处、推测单独标明。导航入口不带外链箭头。

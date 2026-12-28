@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 预览凭据、Notion 数据与共享发布时间。
+ * [OUTPUT]: 预览接口和文章状态。
+ * [POS]: 受保护的校对预览。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 // 预览门禁与 /api/preview 三端点，平移自远端 src/middleware.ts、
 // src/lib/preview-embed.ts、src/lib/preview.ts、src/lib/notion-document.ts，
 // 以及 notion.ts 的 getPreviewPostMetas / getPreviewMetasBySlug / toPreviewMeta /
@@ -5,6 +11,7 @@
 // PREVIEW_SECRET 只读 env，不落任何真值。/preview 页面路由不在 Worker 范围内，
 // 这里只处理 /api/preview/*，门禁口径与 middleware matcher 一致（embed 端点也在门禁内）。
 
+import { isReleased } from './release.js';
 import { articleTypeFilter, parsePostType } from './blog.js';
 import { timingSafeEqualString } from './crypto-util.js';
 import { siteOrigin } from './newsletter.js';
@@ -148,22 +155,7 @@ export async function previewGate(request, env, url = new URL(request.url)) {
   return { allowed: true, embedClaim: null, response: null };
 }
 
-// ---- 发布口径（平移 notion.ts：纯日期按北京时间当天 19:00 放出）----
-
-const RELEASE_HOUR = 19;
-const RELEASE_OFFSET = '+08:00';
-
-function releaseTime(publishedAt) {
-  if (!publishedAt) return 0;
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(publishedAt);
-  const value = dateOnly ? `${publishedAt}T${RELEASE_HOUR}:00:00${RELEASE_OFFSET}` : publishedAt;
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? 0 : time;
-}
-
-export function isReleased(post, now = Date.now()) {
-  return releaseTime(post?.publishedAt) <= now;
-}
+export { isReleased };
 
 function statusOf(meta) {
   if (!meta.published) return 'draft';

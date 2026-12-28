@@ -41,6 +41,9 @@ jobs:
       - name: Analytics tests
         run: npm run test:analytics
 
+      - name: Worker tests
+        run: npm --prefix workers/simple-blog-api test
+
       - name: Build without production content
         run: npm run build
         env:

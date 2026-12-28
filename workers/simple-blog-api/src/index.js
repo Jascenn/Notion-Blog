@@ -1,9 +1,15 @@
+/**
+ * [INPUT]: HTTP 请求、定时事件与 Worker 绑定。
+ * [OUTPUT]: 接口响应、欢迎邮件和定时任务。
+ * [POS]: Worker 路由与调度入口。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 // simple-blog-api：lingyi.me 接口 Worker（Cloudflare 免费版迁移）
 // 路由与原 Next.js 接口保持一致，另加 /api/notion-webhook 与 /api/health。
 // 原 /api/cron/* 保留为带 CRON_SECRET 的手动触发入口，正式调度走 scheduled。
 
 import { analyticsConfigured, runAnalytics } from './analytics.js';
-import { listPublishedPosts } from './blog.js';
+import { listPublishedPosts, readablePosts } from './blog.js';
 import {
   base64ToBytes,
   bytesToBase64,
@@ -154,16 +160,14 @@ async function handleSubscribeConfirm(url, env) {
     // 欢迎邮件失败不推翻已确认状态（原实现会报错页，这里降级为只打日志）
     try {
       const siteUrl = siteOrigin(env);
-      const latest = (await listPublishedPosts(env, siteUrl, { pageSize: 10 }))
-        .filter((post) => post.type !== 'announcement')
-        .slice(0, 3)
-        .map((post) => ({ title: post.title, url: `${siteUrl}/${post.slug}` }));
+      const posts = await listPublishedPosts(env, siteUrl);
+      const latest = await readablePosts(posts.filter((post) => post.type === 'post').slice(0, 3), siteUrl);
       const { html, text } = renderWelcomeEmail(siteUrl, latest);
       await sendTransactionalEmail(env, email, '欢迎订阅凌一的博客', html, text);
     } catch (error) {
       console.error('[subscribe] 欢迎邮件发送失败（订阅已确认）', error);
     }
-    return htmlPage('订阅已确认', '欢迎加入！之后每周一早上会收到一封汇总本周更新的邮件，欢迎邮件正在路上。');
+    return htmlPage('订阅已确认', '欢迎加入！之后每周一早上会收到一封汇总上周更新的邮件，欢迎邮件正在路上。');
   } catch (error) {
     console.error('[subscribe] 确认订阅失败', error);
     return htmlPage('确认失败', '处理确认请求时出现问题，请稍后重试或回到订阅页重新提交邮箱。', { ok: false });

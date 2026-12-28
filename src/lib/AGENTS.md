@@ -1,7 +1,7 @@
 # lib/
 > L2 | Parent: ../../AGENTS.md
 
-- `notion.ts`：Notion 文章读取、转换、元数据查询和只读预览请求。
+- `notion.ts`：Notion 文章读取、转换与只读预览。列表和详情共用 Worker 的 `release.js` 判断发布时间。
 - `notion-document.ts`：分页读取原生块树，保留富文本与属性值。
 - `notion-document.test.ts`：验证空行、样式、分页、嵌套与失败反馈。
 - `preview.ts`：聚合受保护的校对快照与元数据索引。

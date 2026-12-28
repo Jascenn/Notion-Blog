@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 内存 KV、模拟的 Notion 数据和构建响应。
+ * [OUTPUT]: 调度、发布边界与防抖回归结果。
+ * [POS]: Worker 调度测试。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -217,7 +223,7 @@ test('轮询无变化时严格 0 次 KV 写操作，且精准区分新发/老文
       assert.equal(dEdit.dirtyAt, '2026-12-24T04:12:00.000Z');
 
       // 新增一篇已发布文章 post-b：立刻升级为 publish（6 分钟快通道）
-      mockPages.push(makePage({ id: '3333', slug: 'post-b', editedAt: '2026-12-24T04:18:00.000Z', publishedDate: '2026-12-24' }));
+      mockPages.push(makePage({ id: '3333', slug: 'post-b', editedAt: '2026-12-24T04:18:00.000Z', publishedDate: '2026-12-24T12:18:00+08:00' }));
       const pNew = await pollBlogChanges(env, new Date('2026-12-24T04:20:00Z'));
       assert.deepEqual(pNew.reasons, ['new-post']);
       assert.equal(pNew.priority, 'publish');
@@ -337,4 +343,21 @@ test('旧 KV 键平滑升级：沿用同日 build_count、last_seen_edited 与�
       assert.equal(kv.store.get('build_count:bj:2026-12-24'), '2');
     },
   );
+});
+
+test('纯日期到北京时间 19 点才触发一次发布调度', async () => {
+  const env = { BLOG_STATE: createMockKV(), NOTION_TOKEN: 'mock', NOTION_DATA_SOURCE_ID: 'blog' };
+  const page = makePage({ id: '1', slug: 'scheduled-article', editedAt: '2026-12-23T10:00:00Z', publishedDate: '2026-12-31' });
+  await withMockFetch(async () => Response.json({ results: [page] }), async () => {
+    const poll = (time) => pollBlogChanges(env, new Date(`2026-12-31T${time}+08:00`));
+    assert.equal((await poll('00:00')).nextPublishAt, '2026-12-31T11:00:00.000Z');
+    assert.equal((await poll('18:59:59')).publishedCount, 0);
+    assert.equal(await readDirtyState(env), null);
+    const due = await poll('19:00');
+    assert.equal(due.publishedCount, 1);
+    assert.ok(due.reasons.includes('scheduled-publish'));
+    assert.equal(due.priority, 'publish');
+    assert.equal(due.nextPublishAt, null);
+    assert.deepEqual((await poll('19:05')).reasons, []);
+  });
 });

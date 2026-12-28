@@ -1,7 +1,10 @@
-// 周刊任务，平移自 src/app/api/cron/newsletter/route.ts（周一 00:00 UTC）。
-// 差异：文章列表只取元数据（不拉正文），摘要只用 Summary 字段；Sentry 上报去掉。
-
-import { listPublishedPosts } from './blog.js';
+/**
+ * [INPUT]: 调度时间、文章、发送记录和订阅名单。
+ * [OUTPUT]: 上一完整周期内可阅读的周刊及发送结果。
+ * [POS]: 周一自动任务和手动任务共用的周刊入口。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+import { listPublishedPosts, readablePosts } from './blog.js';
 import { hasBeenSent, recordSent, renderDigestEmail, sendDigestToRecipients, siteOrigin } from './newsletter.js';
 import { listActiveSubscribers } from './subscribe.js';
 
@@ -13,52 +16,43 @@ export function currentWeekMonday(now = new Date()) {
   return monday.toISOString().slice(0, 10);
 }
 
-function formatShanghaiDate(iso) {
-  const date = new Date(new Date(iso).getTime() + 8 * 60 * 60 * 1000);
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${month}.${day}`;
+const DAY = 86_400_000;
+
+// 用本周一作为发信期号，统计区间左闭右开。补跑不改变边界。
+export function digestWindow(now, configuredDays) {
+  const monday = currentWeekMonday(now);
+  const days = Number(configuredDays || 7);
+  const end = Date.parse(`${monday}T00:00:00+08:00`);
+  const start = end - (Number.isSafeInteger(days) && days > 0 ? days : 7) * DAY;
+  const label = (ms) => new Date(ms + 8 * 3_600_000).toISOString().slice(5, 10).replace('-', '.');
+  return { issue: `digest-${monday}`, start, end, range: `${label(start)} - ${label(end - 1)}` };
 }
 
-export async function runNewsletter(env) {
+export async function runNewsletter(env, now = new Date()) {
   if (!env.RESEND_API_KEY) {
     return { ok: true, skipped: 'RESEND_API_KEY 未配置，跳过发送' };
   }
 
   const siteUrl = siteOrigin(env);
-  const posts = await listPublishedPosts(env, siteUrl);
-  const windowDays = Number(env.NEWSLETTER_DIGEST_DAYS || 7);
-  const cutoff = Date.now() - windowDays * 24 * 60 * 60 * 1000;
-  const recent = posts.filter(
-    (post) => post.type !== 'announcement' && new Date(post.publishedAt).getTime() >= cutoff,
-  );
-  if (recent.length === 0) return { ok: true, checked: 0, skipped: 'no-posts' };
-
-  const monday = currentWeekMonday();
-  const issueSlug = `digest-${monday}`;
-  if (await hasBeenSent(env, issueSlug)) {
-    return { ok: true, skipped: 'already-sent', issue: issueSlug };
-  }
+  const { issue, start, end, range } = digestWindow(now, env.NEWSLETTER_DIGEST_DAYS);
+  const posts = await listPublishedPosts(env, siteUrl, { now: now.getTime() });
+  const recent = posts.filter(({ type, releaseAt }) => type === 'post' && releaseAt >= start && releaseAt < end);
+  if (!recent.length) return { ok: true, checked: 0, skipped: 'no-posts' };
+  if (await hasBeenSent(env, issue)) return { ok: true, skipped: 'already-sent', issue };
 
   const subscribers = await listActiveSubscribers(env);
-  if (subscribers.length === 0) return { ok: true, skipped: 'no-subscribers' };
+  if (!subscribers.length) return { ok: true, skipped: 'no-subscribers' };
 
-  const sunday = new Date(new Date(`${monday}T00:00:00Z`).getTime() + 6 * 24 * 60 * 60 * 1000);
-  const issueLabel = `本周 ${recent.length} 篇更新 · ${monday.slice(5).replace('-', '.')} - ${sunday.toISOString().slice(5, 10).replace('-', '.')}`;
-  const digestPosts = recent
-    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-    .map((post) => ({
-      title: post.title,
-      excerpt: post.excerpt || '',
-      url: `${siteUrl}/${post.slug}`,
-      coverUrl: post.coverUrl,
-      dateLabel: formatShanghaiDate(post.publishedAt),
-    }));
+  const verified = await readablePosts(recent, siteUrl);
+  const excluded = recent.length - verified.length;
+  if (excluded) console.warn('[newsletter] 未通过文章链接检查', { issue, excluded });
+  // 尚未发信，全部失败时让调度器释放占位，留给本次周一窗口补跑。
+  if (!verified.length) throw new Error('文章链接均未通过检查，暂停本期发送');
 
-  const subject = `凌一 newsletter｜本周 ${recent.length} 篇更新（${monday.slice(5).replace('-', '.')} - ${sunday.toISOString().slice(5, 10).replace('-', '.')}）`;
-  const { html, text } = renderDigestEmail(digestPosts, issueLabel, siteUrl);
+  const summary = `${end - start === 7 * DAY ? '上周' : '本期'} ${verified.length} 篇更新`;
+  const subject = `凌一 newsletter｜${summary}（${range}）`;
+  const { html, text } = renderDigestEmail(verified, `${summary} · ${range}`, siteUrl);
   await sendDigestToRecipients(env, subscribers, subject, html, text);
-  await recordSent(env, issueSlug, subscribers.length);
-
-  return { ok: true, issue: issueSlug, posts: recent.length, recipients: subscribers.length };
+  await recordSent(env, issue, subscribers.length);
+  return { ok: true, issue, posts: verified.length, excluded, recipients: subscribers.length };
 }

@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 定时事件、Notion、KV 和共享发布时间。
+ * [OUTPUT]: 构建触发、分析同步与周刊调度。
+ * [POS]: Worker 定时任务入口。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 // scheduled 处理器：wrangler 只设一个 */5 * * * * 触发器，这里内部分发四件事：
 // 1. 轮询兜底：全量拉取已发布文章轻量元数据，区分「新发/下线/改 Slug（publish）」与「老文编辑（edit）」
 // 2. 尾部静默防抖调度（方案 A）：
@@ -9,6 +15,7 @@
 // 4. newsletter：周一 00:00 UTC 起（KV 守卫 + 发送记录双重去重，00:00-03:55 内可补跑）
 // 关键约束：轮询默认只读，所有状态仅在实际变化时写入 KV，且合并存储以严控 KV 免费档写额度。
 
+import { publishDueTime } from './release.js';
 import { analyticsConfigured, runAnalytics } from './analytics.js';
 import { blogConfigured, publishedFilter } from './blog.js';
 import { runNewsletter } from './newsletter-job.js';
@@ -39,13 +46,7 @@ export function normalizePageId(id) {
   return String(id || '').replaceAll('-', '').toLowerCase();
 }
 
-// Published Date 可能是纯日期（按上海时区零点算到点）或带时区的时间
-export function publishDueTime(value) {
-  if (!value) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(`${value}T00:00:00+08:00`).getTime();
-  const time = new Date(value).getTime();
-  return Number.isFinite(time) ? time : null;
-}
+export { publishDueTime };
 
 export function isPagePublished(page) {
   if (!page || page.archived || page.in_trash) return false;
@@ -643,7 +644,7 @@ export async function runScheduled(env, scheduledTime = Date.now()) {
 
   if (now.getUTCDay() === 1 && utcHour < 4) {
     await step('newsletter', () =>
-      runGuarded(env, 'newsletter_last_run', now.toISOString().slice(0, 10), 'newsletter', () => runNewsletter(env)),
+      runGuarded(env, 'newsletter_last_run', now.toISOString().slice(0, 10), 'newsletter', () => runNewsletter(env, now)),
     );
   }
 

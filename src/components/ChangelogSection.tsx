@@ -12,6 +12,13 @@ import type { OptimizedLocale } from '@/lib/optimized-i18n';
 
 const changelogData = [
   {
+    version: 'v2.6.1', date: '2026-12-28', title: '周刊按上周汇总，发信前检查链接',
+    changes: [
+      { type: '修复', color: 'text-red-500', text: '定时文章到发布后才会出现在周刊和欢迎邮件里。发信前会检查文章能否打开。' },
+      { type: '优化', color: 'text-blue-500', text: '周一收到的周刊汇总上周一到周日的文章，标题里的日期和篇数与正文一致。' },
+    ],
+  },
+  {
     version: 'v2.6.0', date: '2026-12-24', title: '导航接入每日未知，博客迁 Cloudflare',
     changes: [
       { type: '新增', color: 'text-green-500', text: '顶部导航新增「每日未知」，每天一篇你可能不知道的事，事实给出处、推测单独标明，点开直达 daily.lingyi.tools，入口不带外链箭头。' },
@@ -182,6 +189,13 @@ const changelogData = [
 ];
 
 const englishChangelogData = [
+  {
+    version: 'v2.6.1', date: '2026-12-28', title: 'Weekly digest dates and article links',
+    changes: [
+      { type: 'Fix', color: 'text-red-500', text: 'Scheduled posts stay out of digest and welcome emails until publication. Each article link is checked before sending.' },
+      { type: 'Improve', color: 'text-blue-500', text: 'Monday’s digest covers the previous Monday through Sunday. The subject shows the dates and number of articles in the email.' },
+    ],
+  },
   {
     version: 'v2.6.0', date: '2026-12-24', title: 'Daily Unknown in the nav, blog moves to Cloudflare',
     changes: [

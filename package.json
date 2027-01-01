@@ -23,7 +23,7 @@
     "@react-email/render": "^2.2.0",
     "@sentry/nextjs": "^10.50.0",
     "@vercel/kv": "^3.0.0",
-    "dotenv": "^17.2.2",
+    "dotenv": "^18.0.10",
     "html2canvas": "^1.4.1",
     "jspdf": "^3.0.3",
     "katex": "^0.19.0",

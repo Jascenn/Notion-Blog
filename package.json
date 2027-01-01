@@ -18,17 +18,17 @@
     "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
-    "@notionhq/client": "^5.28.0",
+    "@notionhq/client": "^5.35.2",
     "@react-email/components": "^1.0.12",
-    "@react-email/render": "^2.2.0",
+    "@react-email/render": "^2.3.2",
     "@sentry/nextjs": "^10.50.0",
     "@vercel/kv": "^3.0.0",
     "dotenv": "^17.2.2",
     "html2canvas": "^1.4.1",
     "jspdf": "^3.0.3",
-    "katex": "^0.19.0",
+    "katex": "^0.19.4",
     "next": "^15.5.15",
-    "notion-to-md": "^3.1.9",
+    "notion-to-md": "^3.1.12",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
@@ -48,9 +48,9 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.4",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   },
   "allowScripts": {
